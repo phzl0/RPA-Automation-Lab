@@ -1,11 +1,11 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ 'Criar senha' if primeira else 'Entrar' }} | RPA LAB</title><link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
-<style>.acesso{min-height:100vh;display:grid;place-items:center;padding:20px}.acesso .card{width:min(400px,100%);box-sizing:border-box}.acesso form{display:grid;gap:14px;margin-top:18px}.acesso input{width:100%;box-sizing:border-box}</style></head>
-<body><main class="acesso"><section class="card"><div class="eyebrow">RPA Automation Lab</div>
+<link rel="icon" href="{{ url_for('static', filename='marca.svg') }}" type="image/svg+xml"></head>
+<body><main class="acesso"><section class="card">
 <h1>{{ 'Crie a senha do painel' if primeira else 'Entrar no painel' }}</h1>
 <p class="muted">{{ 'Primeiro acesso: esta senha protege o ERP e o chat neste computador.' if primeira else 'Digite a senha de administrador.' }}</p>
 {% for category,msg in get_flashed_messages(with_categories=true) %}<div role="alert" class="flash {{ category }}">{{ msg }}</div>{% endfor %}
 <form method="post"><label class="field">Senha <input type="password" name="senha" required autofocus {% if primeira %}minlength="{{ minimo }}" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %} maxlength="{{ maximo }}"></label>
 {% if primeira %}<label class="field">Repita a senha <input type="password" name="repetir" required minlength="{{ minimo }}" maxlength="{{ maximo }}" autocomplete="new-password"></label>{% endif %}
 <button type="submit">{{ 'Criar senha e entrar' if primeira else 'Entrar' }}</button></form>
-{% if not primeira %}<p class="muted" style="font-size:12px">Esqueceu? No terminal: <code>python -m erp.acesso redefinir</code></p>{% endif %}
+{% if not primeira %}<p class="muted">Esqueceu? No terminal: <code>python -m erp.acesso redefinir</code></p>{% endif %}
 </section></main></body></html>
