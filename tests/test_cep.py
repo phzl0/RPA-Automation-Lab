@@ -5,7 +5,7 @@ from rpa.commands import validate_command
 
 @pytest.fixture
 def client(tmp_path):
-    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "orders.sqlite3")})
+    app = create_app({"TESTING": True, "EXIGIR_LOGIN": False, "DATABASE": str(tmp_path / "orders.sqlite3")})
     return app.test_client(), app
 
 def test_optional_cep_null_and_update(client):

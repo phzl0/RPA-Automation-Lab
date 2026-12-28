@@ -3,7 +3,7 @@ from erp.app import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    return create_app({"TESTING": True, "DATABASE": str(tmp_path / "stock.sqlite3")}).test_client()
+    return create_app({"TESTING": True, "EXIGIR_LOGIN": False, "DATABASE": str(tmp_path / "stock.sqlite3")}).test_client()
 
 def test_stock_create_update(client):
     client.post("/estoque", data={"sku":"M-01","produto":"Mouse","quantidade":"20","preco":"49.90"})

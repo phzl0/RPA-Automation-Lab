@@ -6,6 +6,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from erp.acesso import cabecalhos_robo
 
 ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("pedido_id", "cliente", "produto", "quantidade", "valor_unitario", "status")
@@ -55,7 +56,7 @@ def execute(source, url, headless=False):
     seen = set()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=headless)
-        page = browser.new_page(extra_http_headers={"X-RPA-Origin": "1"})
+        page = browser.new_page(extra_http_headers=cabecalhos_robo())
         try:
             page.goto(url.rstrip("/") + "/pedidos/gerenciar", wait_until="domcontentloaded", timeout=15000)
             page.get_by_role("heading", name="Gerenciar pedidos").wait_for()

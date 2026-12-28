@@ -23,7 +23,7 @@ def main():
     db_path=os.getenv("ERP_DB_PATH",str(Path(__file__).resolve().parent.parent/"erp.sqlite3"))
     init_chat(db_path)
     print("\n"+"="*54+"\n RPA AUTOMATION LAB · CHAT ADM \n"+"="*54)
-    print("⚠ LABORATÓRIO SEM LOGIN. IA pode propor cadastros, alterações e exclusões.")
+    print("⚠ LABORATÓRIO. O terminal não pede a senha do painel. A IA pode propor cadastros, alterações e exclusões.")
     print("⚠ Utilize dados fictícios; confirme cada gravação; exclusões são permanentes.")
     print("⚠ Campos indispensáveis nunca devem ser inventados pelo modelo.")
     print("Modelo:",configured_model(),"| /nova | /historico | /sair")

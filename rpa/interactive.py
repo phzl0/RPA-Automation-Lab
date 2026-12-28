@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from dotenv import load_dotenv
+from erp.acesso import cabecalhos_robo
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
@@ -14,7 +15,7 @@ def run_command(command, headless=False):
         raise ValueError("Comando incompleto.")
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=headless)
-        page = browser.new_page(extra_http_headers={"X-RPA-Origin": "1"})
+        page = browser.new_page(extra_http_headers=cabecalhos_robo())
         try:
             route = "/estoque" if action not in ("criar_pedido", "atualizar_pedido", "excluir_pedido") else "/pedidos/gerenciar"
             page.goto(URL + route, wait_until="domcontentloaded", timeout=15000)

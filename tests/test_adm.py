@@ -6,7 +6,7 @@ from erp.chat_store import get_messages
 
 @pytest.fixture
 def client(tmp_path):
-    app=create_app({"TESTING":True,"DATABASE":str(tmp_path/"demo.sqlite3")})
+    app=create_app({"TESTING": True, "EXIGIR_LOGIN": False, "DATABASE":str(tmp_path/"demo.sqlite3")})
     return app.test_client(),app
 
 def test_admin_pages(client):

@@ -1,4 +1,4 @@
-"""Rotas administrativas. Laboratório local, sem autenticação."""
+"""Rotas administrativas. O login é conferido em erp/acesso.py antes de cada rota."""
 from flask import Blueprint, current_app, jsonify, render_template, request
 import os
 from erp.chat_store import new_conversation, list_conversations, get_messages, save_message, delete_conversation, audit

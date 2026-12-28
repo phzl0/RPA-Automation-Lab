@@ -1,14 +1,14 @@
 import os
 import sqlite3
 from pathlib import Path
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, g, render_template, request, redirect, url_for, flash, jsonify
 
 BASE = Path(__file__).resolve().parent.parent
 DB = Path(os.getenv("ERP_DB_PATH", str(BASE / "erp.sqlite3")))
 
 def create_app(test_config=None):
     app = Flask(__name__)
-    app.config.update(SECRET_KEY=os.getenv("FLASK_SECRET_KEY", "local-demo-only"), DATABASE=str(DB))
+    app.config.update(DATABASE=str(DB))
     if test_config:
         app.config.update(test_config)
 
@@ -35,8 +35,11 @@ def create_app(test_config=None):
     init_activity(app.config["DATABASE"])
 
     def track(action, kind, ident, detail="", changed=True):
-        if changed and request.headers.get("X-RPA-Origin") != "1":
+        if changed and not g.robo:
             record_activity(app.config["DATABASE"], action, kind, ident, detail)
+
+    from erp.acesso import proteger
+    proteger(app)
 
     from erp.chat_store import init_chat
     from erp.adm_routes import adm
