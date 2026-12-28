@@ -8,6 +8,18 @@ from rpa.commands import FIELDS
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
+# Formato obrigatório da resposta. Os campos são opcionais: o validador confere o que falta.
+CAMPOS = sorted({campo for campos in FIELDS.values() for campo in campos})
+SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "kind": {"type": "STRING", "enum": ["chat", "rpa"]},
+        "reply": {"type": "STRING"},
+        "action": {"type": "STRING", "enum": list(FIELDS), "nullable": True},
+        "data": {"type": "OBJECT", "properties": {campo: {"type": "STRING", "nullable": True} for campo in CAMPOS}},
+    },
+    "required": ["kind", "reply", "action", "data"],
+}
 SYSTEM = """Você é um assistente conversacional amigável em português brasileiro.
 Responda perguntas gerais normalmente. Quando o usuário desejar uma ação no ERP, retorne uma proposta estruturada.
 Responda SEMPRE JSON com as chaves kind, reply, action, data.
@@ -50,7 +62,7 @@ def interpret(message, *, history=None, client=None, sleep=time.sleep):
             try:
                 response = client.models.generate_content(
                     model=configured_model(), contents=contents,
-                    config=types.GenerateContentConfig(system_instruction=SYSTEM, response_mime_type="application/json", temperature=0.2),
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM, response_mime_type="application/json", response_schema=SCHEMA, temperature=0.2),
                 )
                 break
             except Exception as exc:
@@ -89,5 +101,9 @@ def interpret(message, *, history=None, client=None, sleep=time.sleep):
     if result["kind"] not in ("chat", "rpa"):
         raise ValueError("Tipo de resposta inválido.")
     result.setdefault("reply", "")
-    result.setdefault("data", {})
+    if not isinstance(result.get("data") or {}, dict):
+        raise ValueError("Dados inválidos na resposta do Gemini.")
+    # Só o CEP vazio tem significado (limpar o campo); nos outros, vazio é "não informado".
+    result["data"] = {campo: valor for campo, valor in (result.get("data") or {}).items()
+                      if valor is not None and (valor != "" or (campo, result["action"]) == ("cep", "atualizar_pedido"))}
     return result

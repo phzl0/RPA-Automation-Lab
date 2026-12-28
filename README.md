@@ -281,6 +281,7 @@ A **IA interpreta a intenção**, o **Python consulta e valida os dados reais**,
 | Arquivo / pasta | Responsabilidade |
 | --- | --- |
 | `Dockerfile` e `compose.yaml` | Imagem, serviço local, persistência e porta |
+| `erp/acesso.py` | Login, credencial do robô e proteção contra CSRF |
 | `erp/app.py` | Rotas do ERP e formulários manuais |
 | `erp/adm_routes.py` | Rotas do painel ADM e chat |
 | `erp/metrics.py` | Indicadores e atividades |
@@ -298,9 +299,21 @@ A **IA interpreta a intenção**, o **Python consulta e valida os dados reais**,
 
 O arquivo `storage/erp.sqlite3` armazena pedidos, produtos, conversas e eventos. `reports/` e `screenshots/` guardam os resultados locais da automação. A chave da API fica em `.env`, fora do repositório.
 
-A interface apresenta o perfil `ADM`, mas **ainda não existe login nem controle de permissões por usuário**. Na auditoria, `ADM (manual)` e `RPA (assistido)` indicam o canal, **não a identidade autenticada de uma pessoa**. Novas atividades são registradas com horários; eventos manuais anteriores à implantação do log não podem ser reconstruídos.
+**Login.** No primeiro acesso, o painel pede para criar uma senha (10 caracteres ou mais). O banco guarda só o hash. A sessão dura 12 horas, e 10 senhas erradas em um minuto bloqueiam novas tentativas por um minuto. Crie a senha logo depois de instalar: até lá, quem abrir o painel primeiro é quem a define.
 
-**Este projeto é um laboratório, não um ERP de produção.** Não utilize dados reais, não exponha a porta à internet e não trate confirmações visuais como substitutas de autenticação, autorização, proteção contra CSRF, backups e recuperação de exclusões.
+Esqueceu ou quer trocar a senha? O comando abaixo apaga a atual e encerra as sessões; o próximo acesso cria outra. Pedidos, produtos e conversas não mudam.
+
+```bash
+sudo docker compose exec erp python -m erp.acesso redefinir
+```
+
+**Robô.** O Playwright se identifica com uma credencial própria, criada no banco, e não usa a sua senha. Para rodar o robô em outro computador, defina `ERP_RPA_TOKEN` com o mesmo valor nos dois lados. A CLI usa o banco direto e não pede senha: quem tem acesso ao terminal tem acesso aos dados.
+
+**Envios de outros sites (CSRF).** O ERP recusa qualquer gravação que o navegador informe ter saído de outro site.
+
+**Limites.** Há uma senha única de administrador, sem usuários separados nem permissões. Na auditoria, `ADM (manual)` e `RPA (assistido)` indicam o canal, **não a identidade de uma pessoa**. Eventos manuais anteriores à implantação do log não podem ser reconstruídos.
+
+**Este projeto é um laboratório, não um ERP de produção.** Não utilize dados reais nem exponha a porta à internet: faltam HTTPS, usuários com permissões, backups e recuperação de exclusões.
 
 ## Status do projeto
 
@@ -313,7 +326,8 @@ A interface apresenta o perfil `ADM`, mas **ainda não existe login nem controle
 - [x] Auditoria de operações recentes
 - [x] Testes automatizados no repositório
 - [ ] Validação E2E completa em Linux/Windows com Gemini real
-- [ ] Login, perfis e autorizações
+- [x] Login do administrador e proteção contra envios de outros sites (CSRF)
+- [ ] Usuários separados e permissões
 - [ ] Backups/restauração automatizados e segurança para produção
 
 ---

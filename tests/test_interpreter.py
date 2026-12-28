@@ -38,3 +38,21 @@ def test_malformed_json_shape():
 def test_no_network_for_empty_command():
     with pytest.raises(ValueError, match="Digite"):
         interpret(" ")
+
+def test_response_schema_and_empty_fields():
+    enviado = {}
+    class Espiao(Models):
+        def generate_content(self, **kwargs):
+            enviado.update(kwargs)
+            return super().generate_content(**kwargs)
+    resposta = {"kind": "rpa", "reply": "Ok", "action": "atualizar_pedido",
+                "data": {"pedido_id": "P-1", "cliente": "", "produto": None, "cep": ""}}
+    dados = interpret("limpe o CEP do P-1", client=Client(Espiao(resposta)))["data"]
+    assert dados == {"pedido_id": "P-1", "cep": ""}  # vazio só apaga o CEP
+    schema = enviado["config"].response_schema
+    acoes = schema["properties"]["action"]["enum"] if isinstance(schema, dict) else schema.properties["action"].enum
+    assert "excluir_pedido" in acoes and "limpar_banco" not in acoes
+
+def test_empty_cep_is_ignored_when_creating():
+    resposta = {"kind": "rpa", "reply": "Ok", "action": "criar_pedido", "data": {"cliente": "Ana", "cep": ""}}
+    assert interpret("crie um pedido da Ana", client=Client(Models(resposta)))["data"] == {"cliente": "Ana"}

@@ -7,7 +7,7 @@ from erp.order_lookup import find_orders, resolve_order
 
 @pytest.fixture
 def setup(tmp_path):
-    app=create_app({"TESTING":True,"DATABASE":str(tmp_path/"erp.sqlite3")})
+    app=create_app({"TESTING": True, "EXIGIR_LOGIN": False, "DATABASE":str(tmp_path/"erp.sqlite3")})
     with sqlite3.connect(app.config["DATABASE"]) as db:
         db.execute("INSERT INTO pedidos(pedido_id,cliente,produto,quantidade,valor_unitario,status,cep) VALUES (?,?,?,?,?,?,?)",("10","teste 10","Mouse",2,25.0,"pendente",None))
     return app.test_client(),app.config["DATABASE"]

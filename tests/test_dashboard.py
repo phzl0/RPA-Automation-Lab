@@ -1,12 +1,13 @@
 """Testes do upgrade visual ADM e da origem de auditoria."""
 import sqlite3
 import pytest
+from erp.acesso import CABECALHO_ROBO, segredo
 from erp.app import create_app
 from erp.metrics import metrics, recent
 
 @pytest.fixture
 def env(tmp_path):
-    app=create_app({"TESTING": True, "DATABASE":str(tmp_path/"panel.sqlite3")})
+    app=create_app({"TESTING": True, "EXIGIR_LOGIN": False, "DATABASE":str(tmp_path/"panel.sqlite3")})
     return app.test_client(), app.config["DATABASE"]
 
 def test_all_admin_pages_share_sidebar(env):
@@ -50,7 +51,7 @@ def test_manual_updates_and_deletes_tracked(env):
 
 def test_rpa_header_does_not_fake_manual_actor(env):
     client,db=env
-    client.post("/estoque",data={"sku":"RB-1","produto":"Cabo","quantidade":"1","preco":"10"},headers={"X-RPA-Origin":"1"})
+    client.post("/estoque",data={"sku":"RB-1","produto":"Cabo","quantidade":"1","preco":"10"},headers={CABECALHO_ROBO:segredo(db,"robo")})
     assert metrics(db)["totals"]["manual_actions"]==0
     assert metrics(db)["totals"]["products"]==1
 
