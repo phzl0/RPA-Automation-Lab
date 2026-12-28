@@ -1,4 +1,5 @@
 """Login e robô em um navegador real. Pulado quando o Chromium do Playwright não está instalado."""
+import sqlite3
 import threading
 from pathlib import Path
 
@@ -67,3 +68,61 @@ def test_robo_executa_com_login_ligado(erp, tmp_path):
     arquivo = tmp_path / "pedidos.csv"
     arquivo.write_text("pedido_id,cliente,produto,quantidade,valor_unitario,status\nP-1,Ana,Mouse,1,50,pendente\n", encoding="utf-8")
     assert robot.execute(arquivo, endereco, headless=True) == [("P-1", "sucesso", "Conferido na interface")]
+
+
+def entrar(pagina, endereco):
+    pagina.goto(endereco)
+    pagina.get_by_label("Senha", exact=True).fill("senha-de-teste-1")
+    pagina.get_by_label("Repita a senha").fill("senha-de-teste-1")
+    pagina.get_by_role("button", name="Criar senha e entrar").click()
+    pagina.wait_for_url("**/adm")
+
+
+def test_edicao_envia_so_o_que_mudou(erp):
+    """A pessoa muda o preço; a quantidade que o robô alterou nesse meio-tempo continua valendo."""
+    endereco, banco = erp
+    with sqlite3.connect(banco) as db:
+        db.execute("INSERT INTO estoque VALUES ('A-1','Cabo',2,10)")
+    with sync_playwright() as p:
+        navegador = p.chromium.launch()
+        pagina = navegador.new_page()
+        entrar(pagina, endereco)
+        pagina.goto(endereco + "/produtos")
+        pagina.get_by_role("link", name="Editar A-1").click()
+        with sqlite3.connect(banco) as db:
+            db.execute("UPDATE estoque SET quantidade=99")
+        formulario = pagina.locator('form[action="/estoque/editar"]')
+        formulario.locator('[name="preco"]').fill("12.5")
+        formulario.get_by_role("button", name="Atualizar produto").click()
+        pagina.get_by_role("alert").wait_for()
+        navegador.close()
+    assert [(r["produto"], r["quantidade"], r["preco"]) for r in rows(banco, "estoque")] == [("Cabo", 99, 12.5)]
+
+
+def test_chat_so_executa_depois_da_conferencia(erp, monkeypatch):
+    endereco, banco = erp
+    monkeypatch.setattr("rpa.interpreter.interpret", lambda *a, **k: {
+        "kind": "rpa", "reply": "Preparei o cadastro.", "action": "criar_produto",
+        "data": {"sku": "C-1", "produto": "Mesa", "quantidade": "4", "preco": "900"}})
+    with sync_playwright() as p:
+        navegador = p.chromium.launch()
+        pagina = navegador.new_page()
+        erros = []
+        pagina.on("pageerror", lambda erro: erros.append(str(erro)))
+        entrar(pagina, endereco)
+        pagina.goto(endereco + "/controle")
+        pagina.get_by_role("button", name="Nova conversa").first.wait_for()
+        pagina.get_by_label("Sua mensagem").fill("cadastre uma mesa")
+        pagina.get_by_role("button", name="Enviar").click()
+        pagina.get_by_role("button", name="Conferir e executar").click()
+        janela = pagina.get_by_role("dialog")
+        assert "R$ 900,00" in janela.inner_text().replace("\xa0", " ")
+        assert rows(banco, "estoque") == []
+        janela.get_by_role("button", name="Cancelar").click()
+        assert rows(banco, "estoque") == []
+        pagina.get_by_role("button", name="Conferir e executar").click()
+        janela.get_by_role("button", name="Criar produto").click()
+        pagina.locator(".bubble.rpa").wait_for(timeout=30000)
+        navegador.close()
+    assert [r["sku"] for r in rows(banco, "estoque")] == ["C-1"]
+    assert erros == []

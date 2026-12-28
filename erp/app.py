@@ -6,8 +6,19 @@ from flask import Flask, g, render_template, request, redirect, url_for, flash, 
 BASE = Path(__file__).resolve().parent.parent
 DB = Path(os.getenv("ERP_DB_PATH", str(BASE / "erp.sqlite3")))
 
+STATUS = {"pendente": ("Pendente", "pendente"), "processando": ("Processando", "processando"), "concluido": ("Concluído", "success")}
+
+def reais(valor):
+    """5070.5 vira R$ 5.070,50."""
+    return "R$ " + f"{valor:,.2f}".translate(str.maketrans(",.", ".,"))
+
 def create_app(test_config=None):
     app = Flask(__name__)
+    app.jinja_env.filters.update(
+        reais=reais,
+        nome_status=lambda s: STATUS.get(s, (s, ""))[0],
+        classe_status=lambda s: STATUS.get(s, (s, ""))[1],
+    )
     app.config.update(DATABASE=str(DB))
     if test_config:
         app.config.update(test_config)
@@ -54,7 +65,8 @@ def create_app(test_config=None):
     def index():
         with connect() as db:
             pedidos = db.execute("SELECT * FROM pedidos ORDER BY pedido_id").fetchall()
-        return render_template("index.html", pedidos=pedidos, section="cadastro", page_name="Gerenciar pedidos")
+            edicao = db.execute("SELECT * FROM pedidos WHERE pedido_id=?", (request.args.get("editar", ""),)).fetchone()
+        return render_template("index.html", pedidos=pedidos, edicao=edicao, section="cadastro", page_name="Gerenciar pedidos")
 
     @app.post("/pedidos")
     def cadastrar():
@@ -131,7 +143,8 @@ def create_app(test_config=None):
     def estoque():
         with connect() as db:
             produtos = db.execute("SELECT * FROM estoque ORDER BY sku").fetchall()
-        return render_template("estoque.html", produtos=produtos, section="estoque", page_name="Estoque")
+            edicao = db.execute("SELECT * FROM estoque WHERE sku=?", (request.args.get("editar", ""),)).fetchone()
+        return render_template("estoque.html", produtos=produtos, edicao=edicao, section="estoque", page_name="Estoque")
 
     @app.post("/estoque")
     def cadastrar_produto():

@@ -127,7 +127,7 @@ Se estiver migrando uma instalação antiga, copie seu `erp.sqlite3` para `stora
 | Auditoria | [localhost:5000/auditoria](http://127.0.0.1:5000/auditoria) | Consultar alterações, origem, status e horários |
 | Configurações | [localhost:5000/configuracoes](http://127.0.0.1:5000/configuracoes) | Visualizar informações do ambiente local |
 
-O layout administrativo usa sidebar vertical, perfil ADM **demonstrativo**, tema escuro com detalhes neon e componentes compartilhados.
+O painel tem menu lateral, um número principal com os pedidos pendentes e tema claro ou escuro conforme o sistema. Nas listas, **Editar** abre o registro já preenchido e envia só os campos alterados.
 
 ## Como testar o RPA e a IA
 
@@ -287,7 +287,7 @@ A **IA interpreta a intenção**, o **Python consulta e valida os dados reais**,
 | `erp/metrics.py` | Indicadores e atividades |
 | `erp/order_lookup.py` | Busca de pedidos por ID/cliente |
 | `erp/chat_store.py` | Histórico persistente de conversas |
-| `erp/templates/` e `erp/static/` | Interface dark/neon |
+| `erp/templates/` e `erp/static/` | Interface do painel, clara ou escura conforme o sistema |
 | `rpa/interpreter.py` | Interpretação de solicitações por Gemini |
 | `rpa/commands.py` | Validação dos comandos |
 | `rpa/interactive.py` | Operações Playwright na interface |
@@ -318,7 +318,7 @@ sudo docker compose exec erp python -m erp.acesso redefinir
 ## Status do projeto
 
 - [x] Docker Compose e banco local persistente
-- [x] Painel ADM dark/neon com dashboard e módulos
+- [x] Painel ADM com visão geral, edição pelas listas e uso no celular
 - [x] CRUD manual de pedidos e produtos
 - [x] Chat web + CLI com histórico no SQLite
 - [x] Interpretação pelo Gemini e execução via Playwright
