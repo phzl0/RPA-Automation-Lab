@@ -1,14 +1,57 @@
-# RPA Automation Lab — Beta
+# RPA Automation Lab
 
-> **Projeto em fase beta.** ERP administrativo demonstrativo com RPA, chat com IA e histórico persistente. Desenvolvido para estudar automação de processos empresariais, interpretação de linguagem natural, Playwright e integração de sistemas. **Utilize somente dados fictícios.**
+> ERP demonstrativo em que um robô preenche os formulários a partir de pedidos escritos em português.
 
-Aplicação local com **Python/Flask**, **SQLite**, **Playwright/Chromium**, **Gemini** e **Docker Compose**. Inclui dashboard ADM, pedidos, produtos, estoque, chat web/CLI, auditoria e execução assistida de tarefas administrativas.
+**Status:** beta para uso local, só com dados fictícios · **Linguagem principal:** Python
 
-## Comece aqui: executar no seu computador
+## O que faz
+
+Reúne um pequeno ERP (pedidos, produtos, estoque e auditoria) e um robô que o opera pelo navegador, como uma pessoa faria. O administrador escreve o que quer no chat, confere a proposta e aprova. Só então o robô cadastra, edita ou exclui.
+
+O projeto foi criado para estudar automação de processos em sistemas que não oferecem API.
+
+## Principais recursos
+
+- Painel com indicadores, pedidos, produtos, estoque e auditoria.
+- Chat no navegador e no terminal, com histórico salvo.
+- Confirmação obrigatória antes de qualquer alteração, e nenhuma exclusão em massa.
+- Importação de pedidos por planilha CSV ou XLSX, com relatório e captura de tela das falhas.
+- Login do administrador e proteção contra envios de outros sites (CSRF).
+
+## Como foi desenvolvido
+
+```text
+Pedido no chat ─> Gemini interpreta ─> Python valida e consulta o banco
+                                              │
+                                     confirmação da pessoa
+                                              │
+              SQLite <─ formulários do ERP <─ robô (Playwright)
+```
+
+1. **Interpretar não é executar:** a API Gemini só transforma a frase em um comando estruturado.
+2. **Validação em código:** o Python confere o comando e busca os registros reais. O chat não aceita SQL.
+3. **Execução pela tela:** o Playwright preenche os mesmos formulários usados por uma pessoa, com credencial própria.
+4. **Rastro:** cada operação fica na auditoria, com origem, situação e horário.
+5. **Ambiente repetível:** o Docker instala Python, Flask e Chromium, e os dados ficam em pastas do computador.
+
+## Tecnologias
+
+| Camada | Ferramentas |
+| --- | --- |
+| Linguagens | Python, HTML, CSS e JavaScript |
+| ERP | Flask |
+| Robô | Playwright com Chromium |
+| Interpretação do chat | API Gemini (`google-genai`) |
+| Planilhas | openpyxl |
+| Banco de dados | SQLite |
+| Ambiente | Docker e Docker Compose |
+| Testes | pytest e GitHub Actions |
+
+## Como executar
 
 **O projeto já está preparado para rodar integralmente pelo Docker.** Não é necessário instalar Python, Flask, Playwright ou Chromium no computador; a imagem é construída localmente a partir do `Dockerfile`. O `compose.yaml` inicia o ERP e mantém os dados no próprio computador.
 
-Você precisa de **Git, Docker e Docker Compose**, acesso à internet na instalação e uma chave pessoal do Gemini para usar os recursos de IA. **O ERP e os formulários manuais podem ser usados sem uma chave funcional; o chat com Gemini não.**
+Você precisa de **Git, Docker e Docker Compose**, acesso à internet na instalação e uma chave pessoal do Gemini para usar o chat. **O ERP e os formulários manuais podem ser usados sem uma chave funcional; o chat com Gemini não.**
 
 | Requisito | Finalidade |
 | --- | --- |
@@ -123,13 +166,13 @@ Se estiver migrando uma instalação antiga, copie seu `erp.sqlite3` para `stora
 | Gerenciar pedidos | [localhost:5000/pedidos/gerenciar](http://127.0.0.1:5000/pedidos/gerenciar) | Cadastrar, editar e excluir manualmente |
 | Produtos | [localhost:5000/produtos](http://127.0.0.1:5000/produtos) | Consultar e filtrar produtos |
 | Estoque | [localhost:5000/estoque](http://127.0.0.1:5000/estoque) | Cadastrar produtos, alterar quantidades, editar e excluir |
-| Chat ADM | [localhost:5000/controle](http://127.0.0.1:5000/controle) | Conversar com IA, pesquisar registros e aprovar ações RPA |
+| Chat ADM | [localhost:5000/controle](http://127.0.0.1:5000/controle) | Conversar, pesquisar registros e aprovar ações RPA |
 | Auditoria | [localhost:5000/auditoria](http://127.0.0.1:5000/auditoria) | Consultar alterações, origem, status e horários |
 | Configurações | [localhost:5000/configuracoes](http://127.0.0.1:5000/configuracoes) | Visualizar informações do ambiente local |
 
 O layout administrativo usa sidebar vertical, perfil ADM **demonstrativo**, tema escuro com detalhes neon e componentes compartilhados.
 
-## Como testar o RPA e a IA
+## Como testar o chat e o robô
 
 O **chat web** está em `/controle`. Ele mantém conversas no SQLite, interpreta solicitações pelo Gemini, exibe resultados encontrados no banco e solicita aprovação antes de executar alterações.
 
@@ -205,7 +248,7 @@ Se o Git mostrar `Your local changes would be overwritten`, **não use `git rese
 
 **Importante:** o script Ubuntu usa `--no-cache` para forçar uma compilação limpa. É mais demorado, mas evita reutilizar camadas antigas durante a fase beta. Para desenvolvimento normal, `docker compose up --build -d` costuma ser mais rápido.
 
-## Verificações e solução de problemas
+## Testes e solução de problemas
 
 ### Linux
 
@@ -231,7 +274,7 @@ Para consultar a disponibilidade de modelos do Gemini no Linux:
 sudo docker compose exec -T erp python -m rpa.diagnostico
 ```
 
-Se a IA retornar erros HTTP 401/403, verifique a chave/permissões; 404 pode indicar modelo indisponível; 429 ou 503 podem refletir limites ou indisponibilidade temporária do Google. Não publique a chave ao pedir suporte.
+Se o Gemini retornar erros HTTP 401/403, verifique a chave/permissões; 404 pode indicar modelo indisponível; 429 ou 503 podem refletir limites ou indisponibilidade temporária do Google. Não publique a chave ao pedir suporte.
 
 ### Parar e reiniciar
 
@@ -251,32 +294,7 @@ docker compose start
 
 Para remover os contêineres sem excluir os diretórios persistidos, use `docker compose down` (com `sudo` no Linux, se necessário). Não apague `storage/erp.sqlite3` se quiser preservar pedidos, produtos, conversas e histórico.
 
-## Como o projeto funciona
-
-```text
-Administrador
-    ├── Navegador: Dashboard / Pedidos / Produtos / Chat ADM
-    └── CLI: conversa e comandos administrativos
-                 |
-                 v
-          Gemini (interpretação)
-                 |
-                 v
-      Python: validação e consultas
-                 |
-           Confirmação humana
-                 |
-                 v
-        Playwright / Chromium
-                 |
-                 v
-        Formulários do ERP Flask
-                 |
-                 v
-         SQLite persistido
-```
-
-A **IA interpreta a intenção**, o **Python consulta e valida os dados reais**, e o **RPA executa ações na interface**. Não é necessário MCP para esse fluxo. O Chat ADM não permite SQL arbitrário nem exclusão em massa.
+## Estrutura
 
 | Arquivo / pasta | Responsabilidade |
 | --- | --- |
@@ -330,6 +348,6 @@ sudo docker compose exec erp python -m erp.acesso redefinir
 - [ ] Usuários separados e permissões
 - [ ] Backups/restauração automatizados e segurança para produção
 
----
+## Autor
 
-**Licença de uso e contribuições:** consulte os arquivos de licença e configuração do repositório. Este projeto permanece experimental.
+[phzl0](https://github.com/phzl0)
